@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SehatSaathi — Analytics Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    :root {
+      --primary: #0066FF; --primary-light: #E6F0FF;
+      --accent: #00C896; --danger: #FF4757; --warning: #FFA502;
+      --bg: #F5F7FB; --sidebar-bg: #0A0E1A; --card-bg: #FFFFFF;
+      --text: #1A1D26; --text-secondary: #5A6070; --text-light: #8B93A7;
+      --border: #E8ECF4;
+      --shadow: 0 1px 3px rgba(0,0,0,0.06);
+      --shadow-md: 0 4px 16px rgba(0,0,0,0.08);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif; background: var(--bg);
+      color: var(--text); display: flex; min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 260px; background: var(--sidebar-bg); color: white;
+      display: flex; flex-direction: column; position: fixed;
+      top: 0; bottom: 0; left: 0; z-index: 100;
+    }
+    .sidebar-header {
+      padding: 24px; display: flex; align-items: center; gap: 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .sidebar-logo {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, #0066FF, #00C896);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem;
+    }
+    .sidebar-header h2 { font-size: 1.1rem; font-weight: 700; }
+    .sidebar-nav { flex: 1; padding: 16px 12px; }
+    .sidebar-nav .nav-label {
+      font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.1em;
+      color: rgba(255,255,255,0.3); padding: 8px 12px; margin-top: 16px;
+    }
+    .sidebar-nav a {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 12px; border-radius: 8px; color: rgba(255,255,255,0.6);
+      text-decoration: none; font-size: 0.88rem; font-weight: 500;
+      transition: all 0.2s; margin-bottom: 2px;
+    }
+    .sidebar-nav a:hover { background: rgba(255,255,255,0.06); color: white; }
+    .sidebar-nav a.active {
+      background: rgba(0,102,255,0.15); color: #4D9AFF;
+    }
+    .sidebar-nav a i { width: 20px; text-align: center; font-size: 0.9rem; }
+    .sidebar-footer {
+      padding: 16px 24px; border-top: 1px solid rgba(255,255,255,0.06);
+      font-size: 0.78rem; color: rgba(255,255,255,0.3);
+    }
+
+    /* Main Content */
+    .main { margin-left: 260px; flex: 1; padding: 24px 32px; }
+    .top-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 28px;
+    }
+    .top-bar h1 { font-size: 1.6rem; font-weight: 800; }
+    .top-bar-right { display: flex; align-items: center; gap: 16px; }
+    .date-range {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 16px; background: white; border-radius: 10px;
+      border: 1px solid var(--border); font-size: 0.85rem;
+      color: var(--text-secondary); cursor: pointer;
+    }
+    .refresh-btn {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: white; border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text-secondary); cursor: pointer; transition: all 0.2s;
+    }
+    .refresh-btn:hover { color: var(--primary); border-color: var(--primary); }
+
+    /* Stat Cards */
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      gap: 20px; margin-bottom: 28px;
+    }
+    .stat-card {
+      background: white; border-radius: 14px; padding: 24px;
+      border: 1px solid var(--border); transition: all 0.3s;
+    }
+    .stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .stat-card-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 12px;
+    }
+    .stat-icon {
+      width: 42px; height: 42px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem;
+    }
+    .stat-change {
+      font-size: 0.78rem; font-weight: 600; display: flex;
+      align-items: center; gap: 4px; padding: 2px 8px;
+      border-radius: 6px;
+    }
+    .stat-change.up { background: #E6FFF5; color: #00A67E; }
+    .stat-change.down { background: #FFE6E9; color: #FF4757; }
+    .stat-value { font-size: 2rem; font-weight: 800; margin-bottom: 4px; }
+    .stat-label { font-size: 0.82rem; color: var(--text-light); }
+
+    /* Charts Section */
+    .charts-grid {
+      display: grid; grid-template-columns: 2fr 1fr;
+      gap: 20px; margin-bottom: 28px;
+    }
+    .chart-card {
+      background: white; border-radius: 14px; padding: 24px;
+      border: 1px solid var(--border);
+    }
+    .chart-card h3 {
+      font-size: 1rem; font-weight: 700; margin-bottom: 20px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .chart-card h3 span {
+      font-size: 0.78rem; color: var(--text-light); font-weight: 500;
+    }
+
+    /* Bar Chart CSS-only */
+    .bar-chart { display: flex; align-items: flex-end; gap: 12px; height: 200px; padding-top: 16px; }
+    .bar-group { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .bar {
+      width: 100%; border-radius: 6px 6px 0 0;
+      background: linear-gradient(180deg, var(--primary) 0%, #4D9AFF 100%);
+      transition: height 0.6s cubic-bezier(0.16,1,0.3,1);
+      min-height: 4px;
+    }
+    .bar-label { font-size: 0.7rem; color: var(--text-light); }
+    .bar-val { font-size: 0.72rem; font-weight: 600; color: var(--text); }
+
+    /* Donut chart CSS */
+    .donut-container { display: flex; align-items: center; gap: 24px; }
+    .donut {
+      width: 160px; height: 160px; border-radius: 50%;
+      background: conic-gradient(
+        var(--primary) 0% 35%,
+        var(--accent) 35% 55%,
+        var(--warning) 55% 72%,
+        var(--danger) 72% 84%,
+        #8B93A7 84% 100%
+      );
+      display: flex; align-items: center; justify-content: center;
+      position: relative; flex-shrink: 0;
+    }
+    .donut::after {
+      content: ''; width: 100px; height: 100px; border-radius: 50%;
+      background: white; position: absolute;
+    }
+    .donut-center {
+      position: relative; z-index: 1; text-align: center;
+    }
+    .donut-center strong { font-size: 1.4rem; display: block; }
+    .donut-center small { font-size: 0.7rem; color: var(--text-light); }
+    .donut-legend { display: flex; flex-direction: column; gap: 10px; }
+    .legend-item { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; }
+    .legend-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+
+    /* Table */
+    .table-card {
+      background: white; border-radius: 14px; padding: 24px;
+      border: 1px solid var(--border);
+    }
+    .table-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 16px;
+    }
+    .table-header h3 { font-size: 1rem; font-weight: 700; }
+    .table-search {
+      padding: 8px 14px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 0.85rem; outline: none; width: 240px;
+    }
+    .table-search:focus { border-color: var(--primary); }
+    table { width: 100%; border-collapse: collapse; }
+    th {
+      text-align: left; padding: 10px 14px; font-size: 0.78rem;
+      color: var(--text-light); text-transform: uppercase; letter-spacing: 0.05em;
+      border-bottom: 1px solid var(--border); font-weight: 600;
+    }
+    td {
+      padding: 12px 14px; font-size: 0.88rem; border-bottom: 1px solid #F4F6FA;
+    }
+    tr:hover td { background: #FAFBFF; }
+    .status-badge {
+      padding: 3px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 600;
+    }
+    .status-active { background: #E6FFF5; color: #00A67E; }
+    .status-emergency { background: #FFE6E9; color: #FF4757; }
+    .status-referred { background: #FFF3E6; color: #E67700; }
+    .status-completed { background: var(--primary-light); color: var(--primary); }
+
+    /* Heatmap */
+    .heatmap-grid {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px;
+    }
+    .heatmap-cell {
+      aspect-ratio: 1; border-radius: 4px; background: #F0F2F5;
+      transition: all 0.2s;
+    }
+    .heatmap-cell.l1 { background: #DCE6FF; }
+    .heatmap-cell.l2 { background: #99BBFF; }
+    .heatmap-cell.l3 { background: #4D8BFF; }
+    .heatmap-cell.l4 { background: #0052CC; }
+    .heatmap-days {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px;
+      margin-bottom: 6px;
+    }
+    .heatmap-days span {
+      text-align: center; font-size: 0.65rem; color: var(--text-light);
+    }
+
+    @media (max-width: 1024px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .charts-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 768px) {
+      .sidebar { display: none; }
+      .main { margin-left: 0; padding: 16px; }
+      .stats-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo"><i class="fas fa-heartbeat"></i></div>
+      <h2>SehatSaathi</h2>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-label">Main</div>
+      <a href="dashboard.html" class="active"><i class="fas fa-chart-pie"></i> Dashboard</a>
+      <a href="index.html"><i class="fas fa-stethoscope"></i> Consultation</a>
+      <a href="lab-report.html"><i class="fas fa-flask"></i> Lab Reports</a>
+      <div class="nav-label">Management</div>
+      <a href="#"><i class="fas fa-users"></i> Patients</a>
+      <a href="#"><i class="fas fa-user-nurse"></i> ASHA Workers</a>
+      <a href="#"><i class="fas fa-hospital"></i> Referrals</a>
+      <div class="nav-label">System</div>
+      <a href="#"><i class="fas fa-cog"></i> Settings</a>
+      <a href="#"><i class="fas fa-shield-alt"></i> Security</a>
+    </nav>
+    <div class="sidebar-footer">
+      SehatSaathi v2.0 · ABDM Compliant
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main">
+    <div class="top-bar">
+      <h1>📊 Analytics Dashboard</h1>
+      <div class="top-bar-right">
+        <div class="date-range"><i class="far fa-calendar"></i> Last 30 Days</div>
+        <button class="refresh-btn" onclick="loadData()"><i class="fas fa-sync-alt"></i></button>
+      </div>
+    </div>
+
+    <!-- Stat Cards -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-card-header">
+          <div class="stat-icon" style="background:#E6F0FF;color:#0066FF"><i class="fas fa-comments"></i></div>
+          <div class="stat-change up"><i class="fas fa-arrow-up"></i> 23%</div>
+        </div>
+        <div class="stat-value" id="totalConsultations">12,847</div>
+        <div class="stat-label">Total Consultations</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-header">
+          <div class="stat-icon" style="background:#FFE6E9;color:#FF4757"><i class="fas fa-exclamation-triangle"></i></div>
+          <div class="stat-change down"><i class="fas fa-arrow-down"></i> 8%</div>
+        </div>
+        <div class="stat-value">342</div>
+        <div class="stat-label">Emergencies Detected</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-header">
+          <div class="stat-icon" style="background:#E6FFF5;color:#00A67E"><i class="fas fa-user-check"></i></div>
+          <div class="stat-change up"><i class="fas fa-arrow-up"></i> 15%</div>
+        </div>
+        <div class="stat-value">8,291</div>
+        <div class="stat-label">Active Patients</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-header">
+          <div class="stat-icon" style="background:#FFF3E6;color:#E67700"><i class="fas fa-map-marker-alt"></i></div>
+          <div class="stat-change up"><i class="fas fa-arrow-up"></i> 31%</div>
+        </div>
+        <div class="stat-value">340</div>
+        <div class="stat-label">Villages Covered</div>
+      </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="charts-grid">
+      <!-- Consultations Over Time -->
+      <div class="chart-card">
+        <h3>Consultations Over Time <span>Daily average: 428</span></h3>
+        <div class="bar-chart" id="barChart"></div>
+      </div>
+
+      <!-- Symptom Distribution -->
+      <div class="chart-card">
+        <h3>Symptom Categories</h3>
+        <div class="donut-container">
+          <div class="donut">
+            <div class="donut-center">
+              <strong>8</strong>
+              <small>Categories</small>
+            </div>
+          </div>
+          <div class="donut-legend">
+            <div class="legend-item"><div class="legend-dot" style="background:var(--primary)"></div> Fever (35%)</div>
+            <div class="legend-item"><div class="legend-dot" style="background:var(--accent)"></div> Respiratory (20%)</div>
+            <div class="legend-item"><div class="legend-dot" style="background:var(--warning)"></div> GI Issues (17%)</div>
+            <div class="legend-item"><div class="legend-dot" style="background:var(--danger)"></div> Pregnancy (12%)</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#8B93A7"></div> Other (16%)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Second Charts Row -->
+    <div class="charts-grid">
+      <!-- Activity Heatmap -->
+      <div class="chart-card">
+        <h3>Activity Heatmap <span>Consultations per day</span></h3>
+        <div class="heatmap-days">
+          <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+        </div>
+        <div class="heatmap-grid" id="heatmap"></div>
+      </div>
+
+      <!-- Channel Distribution -->
+      <div class="chart-card">
+        <h3>Channel Distribution</h3>
+        <div style="display:flex;flex-direction:column;gap:16px;margin-top:8px">
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:0.85rem;margin-bottom:6px">
+              <span><i class="fab fa-whatsapp" style="color:#25D366"></i> WhatsApp</span><strong>45%</strong>
+            </div>
+            <div style="height:8px;background:#F0F2F5;border-radius:4px;overflow:hidden">
+              <div style="height:100%;width:45%;background:#25D366;border-radius:4px"></div>
+            </div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:0.85rem;margin-bottom:6px">
+              <span><i class="fas fa-globe" style="color:var(--primary)"></i> Web App</span><strong>30%</strong>
+            </div>
+            <div style="height:8px;background:#F0F2F5;border-radius:4px;overflow:hidden">
+              <div style="height:100%;width:30%;background:var(--primary);border-radius:4px"></div>
+            </div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:0.85rem;margin-bottom:6px">
+              <span><i class="fas fa-mobile-alt" style="color:#7C3AED"></i> Mobile App</span><strong>18%</strong>
+            </div>
+            <div style="height:8px;background:#F0F2F5;border-radius:4px;overflow:hidden">
+              <div style="height:100%;width:18%;background:#7C3AED;border-radius:4px"></div>
+            </div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:0.85rem;margin-bottom:6px">
+              <span><i class="fas fa-phone" style="color:var(--warning)"></i> Voice/IVR</span><strong>7%</strong>
+            </div>
+            <div style="height:8px;background:#F0F2F5;border-radius:4px;overflow:hidden">
+              <div style="height:100%;width:7%;background:var(--warning);border-radius:4px"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent Sessions Table -->
+    <div class="table-card">
+      <div class="table-header">
+        <h3>Recent Consultations</h3>
+        <input class="table-search" placeholder="Search patients..." />
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Patient</th>
+            <th>Symptoms</th>
+            <th>Channel</th>
+            <th>Risk</th>
+            <th>Status</th>
+            <th>Time</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Sunita Devi</strong></td>
+            <td>बुखार, सिरदर्द</td>
+            <td><i class="fab fa-whatsapp" style="color:#25D366"></i> WhatsApp</td>
+            <td><span style="color:var(--warning);font-weight:600">Medium</span></td>
+            <td><span class="status-badge status-active">Active</span></td>
+            <td style="color:var(--text-light)">2 min ago</td>
+          </tr>
+          <tr>
+            <td><strong>Rajesh Kumar</strong></td>
+            <td>Chest pain, breathlessness</td>
+            <td><i class="fas fa-globe" style="color:var(--primary)"></i> Web</td>
+            <td><span style="color:var(--danger);font-weight:600">High</span></td>
+            <td><span class="status-badge status-emergency">Emergency</span></td>
+            <td style="color:var(--text-light)">8 min ago</td>
+          </tr>
+          <tr>
+            <td><strong>Priya Sharma</strong></td>
+            <td>Pregnancy follow-up</td>
+            <td><i class="fas fa-mobile-alt" style="color:#7C3AED"></i> App</td>
+            <td><span style="color:var(--accent);font-weight:600">Low</span></td>
+            <td><span class="status-badge status-completed">Completed</span></td>
+            <td style="color:var(--text-light)">15 min ago</td>
+          </tr>
+          <tr>
+            <td><strong>Mohan Lal</strong></td>
+            <td>Sugar level high, dizziness</td>
+            <td><i class="fab fa-whatsapp" style="color:#25D366"></i> WhatsApp</td>
+            <td><span style="color:var(--warning);font-weight:600">Medium</span></td>
+            <td><span class="status-badge status-referred">Referred</span></td>
+            <td style="color:var(--text-light)">22 min ago</td>
+          </tr>
+          <tr>
+            <td><strong>Aarti Patel</strong></td>
+            <td>Skin rash, itching</td>
+            <td><i class="fas fa-phone" style="color:var(--warning)"></i> Voice</td>
+            <td><span style="color:var(--accent);font-weight:600">Low</span></td>
+            <td><span class="status-badge status-completed">Completed</span></td>
+            <td style="color:var(--text-light)">35 min ago</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <script>
+    // Generate bar chart
+    const barData = [320, 450, 380, 510, 420, 390, 480, 520, 460, 410, 530, 490];
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const barChart = document.getElementById('barChart');
+    const maxVal = Math.max(...barData);
+    barData.forEach((val, i) => {
+      const group = document.createElement('div');
+      group.className = 'bar-group';
+      group.innerHTML = `
+        <div class="bar-val">${val}</div>
+        <div class="bar" style="height:${(val/maxVal)*180}px"></div>
+        <div class="bar-label">${months[i]}</div>
+      `;
+      barChart.appendChild(group);
+    });
+
+    // Generate heatmap
+    const heatmap = document.getElementById('heatmap');
+    const levels = ['', 'l1', 'l2', 'l3', 'l4'];
+    for (let i = 0; i < 35; i++) {
+      const cell = document.createElement('div');
+      cell.className = 'heatmap-cell ' + levels[Math.floor(Math.random() * 5)];
+      cell.title = `${Math.floor(Math.random() * 50)} consultations`;
+      heatmap.appendChild(cell);
+    }
+
+    // Try to load real data from API
+    async function loadData() {
+      try {
+        const res = await fetch('/api/v1/analytics/summary');
+        if (res.ok) {
+          const data = await res.json();
+          if (data.total_sessions != null) {
+            document.getElementById('totalConsultations').textContent = data.total_sessions.toLocaleString();
+          }
+        }
+      } catch(e) { /* Use demo data */ }
+    }
+    loadData();
+  </script>
+</body>
+</html>

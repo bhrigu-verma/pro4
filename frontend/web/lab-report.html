@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SehatSaathi — Lab Report Analyzer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    :root {
+      --primary: #0066FF; --primary-light: #E6F0FF;
+      --accent: #00C896; --danger: #FF4757; --warning: #FFA502;
+      --bg: #F5F7FB; --sidebar-bg: #0A0E1A; --card-bg: #FFFFFF;
+      --text: #1A1D26; --text-secondary: #5A6070; --text-light: #8B93A7;
+      --border: #E8ECF4;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif; background: var(--bg);
+      color: var(--text); display: flex; min-height: 100vh;
+    }
+    /* Re-use sidebar from dashboard */
+    .sidebar {
+      width: 260px; background: var(--sidebar-bg); color: white;
+      display: flex; flex-direction: column; position: fixed;
+      top: 0; bottom: 0; left: 0; z-index: 100;
+    }
+    .sidebar-header {
+      padding: 24px; display: flex; align-items: center; gap: 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .sidebar-logo {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, #0066FF, #00C896);
+      display: flex; align-items: center; justify-content: center; font-size: 1rem;
+    }
+    .sidebar-header h2 { font-size: 1.1rem; font-weight: 700; }
+    .sidebar-nav { flex: 1; padding: 16px 12px; }
+    .sidebar-nav .nav-label {
+      font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.1em;
+      color: rgba(255,255,255,0.3); padding: 8px 12px; margin-top: 16px;
+    }
+    .sidebar-nav a {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 12px; border-radius: 8px; color: rgba(255,255,255,0.6);
+      text-decoration: none; font-size: 0.88rem; font-weight: 500;
+      transition: all 0.2s; margin-bottom: 2px;
+    }
+    .sidebar-nav a:hover { background: rgba(255,255,255,0.06); color: white; }
+    .sidebar-nav a.active { background: rgba(0,102,255,0.15); color: #4D9AFF; }
+    .sidebar-nav a i { width: 20px; text-align: center; font-size: 0.9rem; }
+    .sidebar-footer {
+      padding: 16px 24px; border-top: 1px solid rgba(255,255,255,0.06);
+      font-size: 0.78rem; color: rgba(255,255,255,0.3);
+    }
+
+    .main { margin-left: 260px; flex: 1; padding: 24px 32px; max-width: 1100px; }
+
+    .page-header { margin-bottom: 32px; }
+    .page-header h1 { font-size: 1.6rem; font-weight: 800; margin-bottom: 4px; }
+    .page-header p { color: var(--text-secondary); font-size: 0.92rem; }
+
+    /* Upload Zone */
+    .upload-zone {
+      border: 2px dashed var(--border); border-radius: 16px;
+      padding: 60px 40px; text-align: center;
+      background: white; cursor: pointer; transition: all 0.3s;
+      margin-bottom: 24px; position: relative;
+    }
+    .upload-zone:hover, .upload-zone.dragover {
+      border-color: var(--primary); background: var(--primary-light);
+    }
+    .upload-zone.dragover { transform: scale(1.01); }
+    .upload-icon {
+      width: 72px; height: 72px; border-radius: 20px;
+      background: var(--primary-light); color: var(--primary);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.8rem; margin: 0 auto 20px;
+    }
+    .upload-zone h3 { font-size: 1.15rem; font-weight: 700; margin-bottom: 8px; }
+    .upload-zone p { color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 20px; }
+    .upload-zone .or-divider {
+      display: flex; align-items: center; gap: 16px; margin: 20px 0;
+      color: var(--text-light); font-size: 0.82rem;
+    }
+    .or-divider::before, .or-divider::after {
+      content: ''; flex: 1; height: 1px; background: var(--border);
+    }
+    .file-input { display: none; }
+
+    /* Text Input Card */
+    .text-input-card {
+      background: white; border-radius: 16px; padding: 24px;
+      border: 1px solid var(--border); margin-bottom: 24px;
+    }
+    .text-input-card h3 {
+      font-size: 1rem; font-weight: 700; margin-bottom: 4px;
+    }
+    .text-input-card p {
+      font-size: 0.82rem; color: var(--text-light); margin-bottom: 16px;
+    }
+    .text-input-card textarea {
+      width: 100%; border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; font-size: 0.9rem; font-family: 'Inter', monospace;
+      resize: vertical; min-height: 140px; outline: none;
+      transition: border-color 0.2s;
+    }
+    .text-input-card textarea:focus { border-color: var(--primary); }
+    .text-input-card .btn-row {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 12px;
+    }
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 10px 24px; border-radius: 10px;
+      font-size: 0.88rem; font-weight: 600; cursor: pointer;
+      transition: all 0.2s; border: none; font-family: inherit;
+    }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: #0052CC; transform: translateY(-1px); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .btn-ghost { background: transparent; color: var(--text-secondary); }
+    .sample-hint { font-size: 0.78rem; color: var(--text-light); }
+
+    /* Results Section */
+    .results-section { display: none; }
+    .results-section.visible { display: block; }
+
+    .results-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 20px;
+    }
+    .results-header h2 { font-size: 1.3rem; font-weight: 800; }
+
+    .summary-cards {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 16px; margin-bottom: 24px;
+    }
+    .summary-card {
+      background: white; border-radius: 14px; padding: 20px;
+      border: 1px solid var(--border); text-align: center;
+    }
+    .summary-card .count {
+      font-size: 2.2rem; font-weight: 800; margin-bottom: 4px;
+    }
+    .summary-card .label {
+      font-size: 0.82rem; color: var(--text-light); font-weight: 500;
+    }
+    .count-normal { color: var(--accent); }
+    .count-abnormal { color: var(--warning); }
+    .count-critical { color: var(--danger); }
+
+    /* Results Table */
+    .results-table {
+      background: white; border-radius: 14px; padding: 24px;
+      border: 1px solid var(--border); margin-bottom: 24px;
+    }
+    .results-table h3 { font-size: 1rem; font-weight: 700; margin-bottom: 16px; }
+    table { width: 100%; border-collapse: collapse; }
+    th {
+      text-align: left; padding: 10px 14px; font-size: 0.78rem;
+      color: var(--text-light); text-transform: uppercase;
+      letter-spacing: 0.05em; border-bottom: 1px solid var(--border); font-weight: 600;
+    }
+    td { padding: 12px 14px; font-size: 0.88rem; border-bottom: 1px solid #F4F6FA; }
+    tr:hover td { background: #FAFBFF; }
+    .value-normal { color: var(--accent); font-weight: 600; }
+    .value-low { color: var(--primary); font-weight: 600; }
+    .value-high { color: var(--danger); font-weight: 600; }
+    .value-critical { color: var(--danger); font-weight: 800; background: #FFE6E9; padding: 2px 8px; border-radius: 6px; }
+    .range-text { color: var(--text-light); font-size: 0.82rem; }
+
+    /* Bar visualization */
+    .range-bar {
+      display: flex; align-items: center; gap: 8px; min-width: 140px;
+    }
+    .range-bar-track {
+      flex: 1; height: 6px; background: #F0F2F5; border-radius: 3px;
+      position: relative; overflow: hidden;
+    }
+    .range-bar-fill {
+      height: 100%; border-radius: 3px; transition: width 0.5s ease;
+    }
+    .range-bar-normal { background: var(--accent); }
+    .range-bar-high { background: var(--danger); }
+    .range-bar-low { background: var(--primary); }
+
+    /* Recommendations */
+    .reco-card {
+      background: white; border-radius: 14px; padding: 24px;
+      border: 1px solid var(--border);
+    }
+    .reco-card h3 { font-size: 1rem; font-weight: 700; margin-bottom: 16px; }
+    .reco-list { display: flex; flex-direction: column; gap: 12px; }
+    .reco-item {
+      display: flex; gap: 12px; padding: 14px;
+      background: #FAFBFF; border-radius: 10px;
+      font-size: 0.9rem; line-height: 1.6;
+    }
+    .reco-item i {
+      color: var(--primary); margin-top: 3px; flex-shrink: 0;
+    }
+    .reco-item.warn { background: #FFFDE7; }
+    .reco-item.warn i { color: var(--warning); }
+    .reco-item.danger { background: #FFF3F3; }
+    .reco-item.danger i { color: var(--danger); }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate { animation: fadeIn 0.4s ease both; }
+
+    @media (max-width: 768px) {
+      .sidebar { display: none; }
+      .main { margin-left: 0; padding: 16px; }
+      .summary-cards { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo"><i class="fas fa-heartbeat"></i></div>
+      <h2>SehatSaathi</h2>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-label">Main</div>
+      <a href="dashboard.html"><i class="fas fa-chart-pie"></i> Dashboard</a>
+      <a href="index.html"><i class="fas fa-stethoscope"></i> Consultation</a>
+      <a href="lab-report.html" class="active"><i class="fas fa-flask"></i> Lab Reports</a>
+      <div class="nav-label">Management</div>
+      <a href="#"><i class="fas fa-users"></i> Patients</a>
+      <a href="#"><i class="fas fa-user-nurse"></i> ASHA Workers</a>
+      <a href="#"><i class="fas fa-hospital"></i> Referrals</a>
+      <div class="nav-label">System</div>
+      <a href="#"><i class="fas fa-cog"></i> Settings</a>
+      <a href="#"><i class="fas fa-shield-alt"></i> Security</a>
+    </nav>
+    <div class="sidebar-footer">SehatSaathi v2.0 · ABDM Compliant</div>
+  </aside>
+
+  <main class="main">
+    <div class="page-header">
+      <h1>🔬 Lab Report Analyzer</h1>
+      <p>Upload or paste your lab report — AI will interpret 50+ markers with abnormality detection and health advice.</p>
+    </div>
+
+    <!-- Upload Zone -->
+    <div class="upload-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+      <input type="file" class="file-input" id="fileInput" accept=".txt,.pdf,.jpg,.png" />
+      <div class="upload-icon"><i class="fas fa-cloud-upload-alt"></i></div>
+      <h3>Drop your lab report here</h3>
+      <p>Supports TXT, PDF, JPG, PNG • Max 10MB</p>
+      <div class="or-divider">or paste text below</div>
+    </div>
+
+    <!-- Text Input -->
+    <div class="text-input-card">
+      <h3>📋 Paste Lab Report Text</h3>
+      <p>Copy-paste the text from your lab report. Our AI understands most standard formats.</p>
+      <textarea id="labText" placeholder="Example:
+Hemoglobin: 11.2 g/dL
+WBC Count: 8500 /cumm
+Platelet Count: 2.8 lakh/cumm
+Blood Sugar Fasting: 142 mg/dL
+Creatinine: 1.1 mg/dL
+Cholesterol Total: 240 mg/dL
+TSH: 6.8 mIU/L"></textarea>
+      <div class="btn-row">
+        <span class="sample-hint">💡 Tip: Include units for better analysis</span>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-ghost" onclick="fillSample()"><i class="fas fa-magic"></i> Load Sample</button>
+          <button class="btn btn-primary" id="analyzeBtn" onclick="analyzeReport()"><i class="fas fa-search"></i> Analyze Report</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Results Section -->
+    <div class="results-section" id="resultsSection">
+      <div class="results-header">
+        <h2>📊 Analysis Results</h2>
+        <button class="btn btn-ghost" onclick="printResults()"><i class="fas fa-print"></i> Print</button>
+      </div>
+
+      <div class="summary-cards" id="summaryCounts"></div>
+
+      <div class="results-table animate">
+        <h3>Detailed Values</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Marker</th>
+              <th>Your Value</th>
+              <th>Normal Range</th>
+              <th>Status</th>
+              <th>Visual</th>
+            </tr>
+          </thead>
+          <tbody id="resultsBody"></tbody>
+        </table>
+      </div>
+
+      <div class="reco-card animate" style="animation-delay:0.2s">
+        <h3>💡 Recommendations & Summary</h3>
+        <div class="reco-list" id="recoList"></div>
+      </div>
+
+      <div style="text-align:center;margin-top:20px;padding:16px;background:white;border-radius:14px;border:1px solid var(--border)">
+        <p style="font-size:0.85rem;color:var(--text-light)">
+          ⚕️ This is an assistive analysis. Always consult a qualified doctor for medical decisions.<br>
+          यह एक सहायक विश्लेषण है। चिकित्सा निर्णयों के लिए हमेशा योग्य डॉक्टर से परामर्श लें।
+        </p>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const API = '/api/v1';
+
+    // Drag & drop
+    const dropZone = document.getElementById('dropZone');
+    ['dragenter', 'dragover'].forEach(evt => {
+      dropZone.addEventListener(evt, e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+    });
+    ['dragleave', 'drop'].forEach(evt => {
+      dropZone.addEventListener(evt, e => { e.preventDefault(); dropZone.classList.remove('dragover'); });
+    });
+    dropZone.addEventListener('drop', async (e) => {
+      const file = e.dataTransfer.files[0];
+      if (file && file.type === 'text/plain') {
+        const text = await file.text();
+        document.getElementById('labText').value = text;
+      }
+    });
+    document.getElementById('fileInput').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (file && file.type === 'text/plain') {
+        const text = await file.text();
+        document.getElementById('labText').value = text;
+      }
+    });
+
+    function fillSample() {
+      document.getElementById('labText').value = `Complete Blood Count (CBC):
+Hemoglobin: 9.8 g/dL
+WBC Count: 12500 /cumm
+Platelet Count: 1.2 lakh/cumm
+RBC Count: 4.1 million/cumm
+
+Blood Sugar:
+Fasting Blood Sugar: 156 mg/dL
+HbA1c: 7.8%
+
+Kidney Function:
+Creatinine: 1.6 mg/dL
+Blood Urea: 52 mg/dL
+
+Liver Function:
+SGPT (ALT): 68 U/L
+SGOT (AST): 55 U/L
+Bilirubin Total: 1.4 mg/dL
+
+Lipid Profile:
+Total Cholesterol: 248 mg/dL
+HDL Cholesterol: 38 mg/dL
+LDL Cholesterol: 165 mg/dL
+Triglycerides: 210 mg/dL
+
+Thyroid:
+TSH: 8.2 mIU/L
+T3: 0.9 ng/mL
+T4: 6.5 μg/dL
+
+Others:
+Vitamin D: 12 ng/mL
+Vitamin B12: 180 pg/mL
+ESR: 35 mm/hr
+CRP: 14 mg/L
+Uric Acid: 8.5 mg/dL`;
+    }
+
+    async function analyzeReport() {
+      const text = document.getElementById('labText').value.trim();
+      if (!text) { alert('Please paste or type your lab report text'); return; }
+
+      const btn = document.getElementById('analyzeBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Analyzing...';
+
+      try {
+        const res = await fetch(`${API}/lab/parse-text`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text })
+        });
+
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || 'Analysis failed');
+        }
+
+        const data = await res.json();
+        renderResults(data);
+      } catch (e) {
+        alert('Error: ' + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-search"></i> Analyze Report';
+      }
+    }
+
+    function renderResults(data) {
+      const section = document.getElementById('resultsSection');
+      section.classList.add('visible');
+
+      // Count statuses
+      const values = data.values || [];
+      let normal = 0, abnormal = 0, critical = 0;
+      values.forEach(v => {
+        const flag = (v.flag || '').toLowerCase();
+        if (flag.includes('critical')) critical++;
+        else if (flag.includes('high') || flag.includes('low') || flag.includes('abnormal')) abnormal++;
+        else normal++;
+      });
+
+      document.getElementById('summaryCounts').innerHTML = `
+        <div class="summary-card animate"><div class="count count-normal">${normal}</div><div class="label">Normal Values</div></div>
+        <div class="summary-card animate" style="animation-delay:0.1s"><div class="count count-abnormal">${abnormal}</div><div class="label">Abnormal Values</div></div>
+        <div class="summary-card animate" style="animation-delay:0.2s"><div class="count count-critical">${critical}</div><div class="label">Critical Values</div></div>
+      `;
+
+      // Render table
+      const tbody = document.getElementById('resultsBody');
+      tbody.innerHTML = '';
+      values.forEach(v => {
+        const flag = (v.flag || '').toLowerCase();
+        let statusClass = 'value-normal', barClass = 'range-bar-normal';
+        let statusText = '✅ Normal';
+        if (flag.includes('critical')) { statusClass = 'value-critical'; barClass = 'range-bar-high'; statusText = '🚨 Critical'; }
+        else if (flag.includes('high')) { statusClass = 'value-high'; barClass = 'range-bar-high'; statusText = '⬆️ High'; }
+        else if (flag.includes('low')) { statusClass = 'value-low'; barClass = 'range-bar-low'; statusText = '⬇️ Low'; }
+
+        // Rough % for bar
+        let pct = 50;
+        if (v.reference_low != null && v.reference_high != null) {
+          const mid = (v.reference_low + v.reference_high) / 2;
+          const range = v.reference_high - v.reference_low;
+          pct = Math.max(5, Math.min(95, ((v.value - v.reference_low) / (range || 1)) * 100));
+        }
+
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td><strong>${v.marker}</strong></td>
+          <td><span class="${statusClass}">${v.value} ${v.unit || ''}</span></td>
+          <td class="range-text">${v.reference_low != null ? v.reference_low + ' – ' + v.reference_high : '—'} ${v.unit || ''}</td>
+          <td>${statusText}</td>
+          <td>
+            <div class="range-bar">
+              <div class="range-bar-track"><div class="range-bar-fill ${barClass}" style="width:${pct}%"></div></div>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(row);
+      });
+
+      // Recommendations
+      const recoList = document.getElementById('recoList');
+      recoList.innerHTML = '';
+      
+      if (data.summary) {
+        const item = document.createElement('div');
+        item.className = 'reco-item';
+        item.innerHTML = `<i class="fas fa-clipboard-list"></i><div>${data.summary}</div>`;
+        recoList.appendChild(item);
+      }
+
+      const recos = data.recommendations || [];
+      recos.forEach(r => {
+        const item = document.createElement('div');
+        const isWarn = r.toLowerCase().includes('consult') || r.toLowerCase().includes('doctor');
+        const isDanger = r.toLowerCase().includes('immediate') || r.toLowerCase().includes('critical') || r.toLowerCase().includes('emergency');
+        item.className = `reco-item ${isDanger ? 'danger' : isWarn ? 'warn' : ''}`;
+        item.innerHTML = `<i class="fas ${isDanger ? 'fa-exclamation-circle' : isWarn ? 'fa-exclamation-triangle' : 'fa-lightbulb'}"></i><div>${r}</div>`;
+        recoList.appendChild(item);
+      });
+
+      section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function printResults() {
+      window.print();
+    }
+  </script>
+</body>
+</html>
